@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">
+    <title>Instituto Sor Juana Inés de la Cruz - Matemáticas</title>
+    <style>
+        :root {
+            --primary: #1a252f;
+            --majo: #8e44ad;
+            --arturo: #c0392b;
+            --success: #27ae60;
+            --light: #f4f7f6;
+        }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: #bdc3c7;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            touch-action: manipulation; /* Evita zoom accidental en celular */
+        }
+
+        #game-container {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.3);
+            width: 95%;
+            max-width: 500px;
+            text-align: center;
+            border-top: 12px solid var(--primary);
+            margin-top: 10px;
+        }
+
+        .header h1 { font-size: 1rem; color: var(--primary); margin: 0; text-transform: uppercase; }
+        .header p { font-size: 0.8rem; color: #555; margin: 5px 0 15px; border-bottom: 2px solid var(--light); padding-bottom: 10px; }
+
+        .screen { display: none; }
+        .active { display: block; }
+
+        .grid-modes {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+
+        .op-btn {
+            background: var(--light);
+            border: 2px solid #ddd;
+            padding: 15px 5px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+
+        .op-btn.selected { background: var(--primary); color: white; border-color: var(--primary); }
+
+        .char-card {
+            border: 2px solid #eee;
+            border-radius: 15px;
+            padding: 15px;
+            margin: 10px 0;
+            cursor: pointer;
+            text-align: left;
+        }
+
+        .char-card.majo { border-left: 8px solid var(--majo); }
+        .char-card.arturo { border-left: 8px solid var(--arturo); }
+
+        input {
+            padding: 15px;
+            font-size: 1.5rem;
+            width: 85%;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            text-align: center;
+            margin: 10px 0;
+        }
+
+        .stats-bar {
+            display: flex;
+            justify-content: space-around;
+            background: var(--primary);
+            color: white;
+            padding: 12px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            font-size: 0.9rem;
+        }
+
+        button.action-btn {
+            background: var(--success);
+            color: white;
+            border: none;
+            padding: 20px;
+            border-radius: 10px;
+            font-size: 1.2rem;
+            cursor: pointer;
+            width: 100%;
+            font-weight: bold;
+        }
+
+        .exit-link { color: #e74c3c; cursor: pointer; text-decoration: underline; display: block; margin-top: 20px; font-weight: bold; }
+        
+        table { width:100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { padding: 12px; border-bottom: 1px solid #eee; }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div class="header">
+        <h1>Instituto Sor Juana Inés de la Cruz</h1>
+        <p>Creador: Arturo Carballo Tomas</p>
+    </div>
+
+    <div id="setup-screen" class="screen active">
+        <input type="text" id="player-name" placeholder="Escribe tu nombre" maxlength="15">
+        
+        <h3 style="font-size: 1rem;">1. Elige Operación:</h3>
+        <div class="grid-modes">
+            <button class="op-btn selected" onclick="selectOp(this, '+')">Suma</button>
+            <button class="op-btn" onclick="selectOp(this, '-')">Resta</button>
+            <button class="op-btn" onclick="selectOp(this, '*')">Mult.</button>
+            <button class="op-btn" onclick="selectOp(this, '/')">Div.</button>
+            <button class="op-btn" onclick="selectOp(this, 'all')" style="grid-column: span 2;">¡Mezclado!</button>
+        </div>
+
+        <h3 style="font-size: 1rem;">2. Elige Profesor:</h3>
+        <div class="char-card majo" onclick="startGame('normal')">
+            <strong>👩‍🏫 Srta. María José (Normal)</strong>
+            <div style="font-size: 0.8rem;">1 min + 5 seg por acierto.</div>
+        </div>
+        <div class="char-card arturo" onclick="startGame('desafio')">
+            <strong>👨‍🏫 Prof. Arturo (Desafío)</strong>
+            <div style="font-size: 0.8rem;">1 min + 2 seg por acierto. ¡Difícil!</div>
+        </div>
+        <button onclick="showRanking()" style="margin-top:10px; background:none; border:none; color:var(--majo); font-weight:bold;">Ver Ranking</button>
+    </div>
+
+    <div id="game-screen" class="screen">
+        <div class="stats-bar">
+            <span id="display-time">01:00</span>
+            <span id="display-score">Pts: 0</span>
+        </div>
+        
+        <div id="bubble" style="font-size:0.85rem; height: 20px; margin-bottom: 10px;"></div>
+        <h2 id="math-question" style="font-size: 4rem; margin: 15px 0;"></h2>
+        <input type="number" id="math-answer" pattern="\d*" inputmode="numeric" placeholder="?">
+        <button class="action-btn" onclick="checkAnswer()">RESPONDER</button>
+        <span class="exit-link" onclick="confirmExit()">VOLVER AL INICIO</span>
+    </div>
+
+    <div id="ranking-screen" class="screen">
+        <h2>🏆 Cuadro de Honor</h2>
+        <table id="rank-table">
+            <thead><tr style="background:#eee;"><th>Nombre</th><th>Pts</th></tr></thead>
+            <tbody id="rank-body"></tbody>
+        </table>
+        <button class="action-btn" style="margin-top:20px;" onclick="location.reload()">VOLVER</button>
+    </div>
+</div>
+
+<script>
+    let selectedOp = '+';
+    let score = 0;
+    let timeLeft = 60;
+    let timer;
+    let currentAns;
+    let mode = '';
+
+    function selectOp(btn, op) {
+        document.querySelectorAll('.op-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        selectedOp = op;
+    }
+
+    function startGame(m) {
+        const name = document.getElementById('player-name').value;
+        if(!name) return alert("Por favor, pon tu nombre.");
+        mode = m;
+        score = 0;
+        timeLeft = 60;
+        document.getElementById('setup-screen').classList.remove('active');
+        document.getElementById('game-screen').classList.add('active');
+        runTimer();
+        generateQuestion();
+    }
+
+    function runTimer() {
+        timer = setInterval(() => {
+            timeLeft--;
+            let mins = Math.floor(timeLeft / 60);
+            let secs = timeLeft % 60;
+            document.getElementById('display-time').innerText = `${mins}:${secs < 10 ? '0'+secs : secs}`;
+            if(timeLeft <= 0) endGame();
+        }, 1000);
+    }
+
+    function generateQuestion() {
+        let op = selectedOp === 'all' ? ['+','-','*','/'][Math.floor(Math.random()*4)] : selectedOp;
+        let n1, n2;
+        let max = mode === 'desafio' ? 50 : 12;
+
+        if(op === '+') { n1 = Math.floor(Math.random()*max)+1; n2 = Math.floor(Math.random()*max)+1; currentAns = n1 + n2; }
+        else if(op === '-') { n1 = Math.floor(Math.random()*max)+10; n2 = Math.floor(Math.random()*n1); currentAns = n1 - n2; }
+        else if(op === '*') { n1 = Math.floor(Math.random()*10)+1; n2 = Math.floor(Math.random()*10)+1; currentAns = n1 * n2; }
+        else if(op === '/') { n2 = Math.floor(Math.random()*9)+1; currentAns = Math.floor(Math.random()*10)+1; n1 = n2 * currentAns; }
+
+        document.getElementById('math-question').innerText = `${n1}${op==='*'?'×':(op==='/'?'÷':op)}${n2}`;
+        document.getElementById('math-answer').value = '';
+        document.getElementById('math-answer').focus();
+    }
+
+    function checkAnswer() {
+        const userAns = parseInt(document.getElementById('math-answer').value);
+        if(userAns === currentAns) {
+            score += (mode === 'desafio' ? 20 : 10);
+            timeLeft += (mode === 'desafio' ? 2 : 5);
+            document.getElementById('display-score').innerText = `Pts: ${score}`;
+            generateQuestion();
+        } else {
+            if(mode === 'desafio') timeLeft -= 3;
+            document.getElementById('math-answer').value = '';
+        }
+    }
+
+    function endGame() {
+        clearInterval(timer);
+        alert(`¡Juego terminado! Lograste ${score} puntos.`);
+        saveRank(document.getElementById('player-name').value, score);
+        showRanking();
+    }
+
+    function saveRank(n, s) {
+        let ranks = JSON.parse(localStorage.getItem('isr_ranks') || '[]');
+        ranks.push({n, s});
+        ranks.sort((a,b) => b.s - a.s);
